@@ -2051,7 +2051,7 @@ function renderInfoSheet() {
     sheet.innerHTML = `
         <div class="marker-set-sheet-list info-sheet-content">
             <p class="info-heading">Version</p>
-            <p class="info-version" id="infoVersionLabel">v1.5.3</p>
+            <p class="info-version" id="infoVersionLabel">v1.5.4</p>
             <p class="info-heading">Settings</p>
             <label class="info-setting-row" for="settingPlaysetOneClick">
                 <span class="info-setting-label">Playsets: one-click select</span>
@@ -5149,7 +5149,7 @@ async function connectUsbOutput(output) {
     const name = output.name || 'USB Output';
     const lowerName = String(name).toLowerCase();
     const isThrii = /yamaha\s*thr|thr-?ii|\bthr\b/.test(lowerName);
-    const isZoom = /zoom\s*g1x?\s*four|g1x?\s*four/.test(lowerName);
+    const isZoom = /zoom\s*g1x?\s*four|g1x?\s*four|zoom\s*g\s*series/.test(lowerName);
     const isGt100 = /boss\s*gt-?100|\bgt-?100\b/.test(lowerName);
     const profile = isThrii ? 'thrii' : isZoom ? 'zoom' : isGt100 ? 'gt100' : 'midi';
     const connection = {
@@ -5200,7 +5200,7 @@ async function connectBleFlow() {
         const devName = (bleDevice.name || '').toLowerCase();
         const isThrii = /yamaha\s*thr|thr-?ii|\bthr\b/.test(devName);
         const isSpark = devName.startsWith('spark');
-        const isZoom = /zoom\s*g1x?\s*four|g1x?\s*four/.test(devName);
+        const isZoom = /zoom\s*g1x?\s*four|g1x?\s*four|zoom\s*g\s*series/.test(devName);
         const isGt100 = /boss\s*gt-?100|\bgt-?100\b/.test(devName);
         const profile = isSpark ? 'spark' : isThrii ? 'thrii' : isZoom ? 'zoom' : isGt100 ? 'gt100' : 'midi';
         let midiCharacteristic = null;
@@ -7693,6 +7693,7 @@ function normalizeAssignedFamily(value) {
     if (trimmed === 'zoom') return 'zoom-g1-four';
     if (trimmed === 'zoom g1 four' || trimmed === 'g1 four') return 'zoom-g1-four';
     if (trimmed === 'zoom g1x four' || trimmed === 'g1x four') return 'zoom-g1-four';
+    if (trimmed === 'zoom g series' || trimmed === 'g series') return 'zoom-g1-four';
     if (trimmed === 'gt100' || trimmed === 'gt-100' || trimmed === 'boss gt-100') return 'gt-100';
     if (trimmed === 'spark') return 'spark-go';
     if (trimmed === 'spark go') return 'spark-go';
@@ -7801,7 +7802,7 @@ function resolveDeviceFamily(conn) {
     }
     if (profile === 'thrii' || /yamaha\s*thr|\bthr\b|thr-?ii/.test(name)) return 'thr-ii';
     if (profile === 'nanocore' || /livtra.*nanocore|nanocore/.test(name)) return 'nanocore';
-    if (profile === 'zoom' || /zoom\s*g1x?\s*four|g1x?\s*four/.test(name)) {
+    if (profile === 'zoom' || /zoom\s*g1x?\s*four|g1x?\s*four|zoom\s*g\s*series/.test(name)) {
         return 'zoom-g1-four';
     }
     if (profile === 'gt100' || /boss\s*gt-?100|\bgt-?100\b/.test(name)) return 'gt-100';
