@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tests: Audio Events MIDI</title>
+<style>
+    body { font: 14px/1.45 system-ui, sans-serif; margin: 16px; display: flex; gap: 24px; align-items: flex-start; }
+    main { flex: 1; min-width: 0; }
+    h1 { font-size: 1.2rem; margin: 0 0 6px; }
+    #sum { font-weight: 700; }
+    #sum.pass { color: #15803d; } #sum.fail { color: #b91c1c; }
+    ol { padding-left: 22px; } li { padding: 2px 0; }
+    li.pass::marker { color: #15803d; } li.fail { color: #b91c1c; }
+    li pre { margin: 2px 0 6px; white-space: pre-wrap; font-size: 12px; }
+    iframe { flex: none; width: 390px; height: 844px; border: 1px solid #999; border-radius: 12px; }
+</style>
+</head>
+<body>
+<main>
+    <h1>Audio Events MIDI tests</h1>
+    <p>Loads the app in the frame on the right and drives it the way a user would. Runs on localhost only, because it clears this site's storage first.</p>
+    <p id="sum">Running…</p>
+    <ol id="out"></ol>
+</main>
+<iframe id="app" title="App under test"></iframe>
+
+<script>
+/* ---------------- tiny test harness (no dependencies) ---------------- */
+const TESTS = [];
+const test = (name, fn) => TESTS.push({ name, fn });
+const show = (v) => JSON.stringify(v);
+function eq(actual, expected, what = 'value') {
+    if (show(actual) !== show(expected)) throw new Error(`${what}: expected ${show(expected)}, got ${show(actual)}`);
+}
+function ok(cond, what = 'condition') { if (!cond) throw new Error(`${what}: expected true`); }
+function near(actual, expected, what = 'value', tol = 0.05) {
+    if (!(Math.abs(actual - expected) <= tol)) throw new Error(`${what}: expected ${expected} ±${tol}, got ${actual}`);
+}
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+async function until(cond, what = 'condition', ms = 4000) {
+    const t0 = Date.now();
+    while (!cond()) { if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`); await wait(20); }
+}
+
+/* access to the app in the frame; app('expr') also reaches its top-level const/let */
+let W;
+const app = (code) => W.eval(code);
+const $ = (sel) => W.document.querySelector(sel);
+const $$ = (sel) => [...W.document.querySelectorAll(sel)];
+const tap = (sel) => { const el = typeof sel === 'string' ? $(sel) : sel; if (!el) throw new Error('not found: ' + sel); el.click(); };
+
+/* a short sine tone as a .wav File, so tests need no audio fixtures */
+function wavFile(name, seconds, freq) {
+    const sr = 8000, n = sr * seconds, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+    v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.sin(2 * Math.PI * freq * i / sr) * 3000, true);
+    return new W.File([buf], name, { type: 'audio/wav' });
+}
+
+async function resetStorage() {
+    localStorage.clear();
+    const dbs = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : ['AudioMasterDB_2026'];
+    await Promise.all(dbs.map((n) => new Promise((r) => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = r; })));
+}
+
+async function run() {
+    const sum = document.getElementById('sum'), out = document.getElementById('out');
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+        sum.textContent = 'Not run: the tests clear this site\'s storage, so they only run on localhost.';
+        sum.className = 'fail'; document.title = 'NOT RUN'; return;
+    }
+    await resetStorage();
+    const frame = document.getElementById('app'), appErrors = [];
+    await new Promise((r) => { frame.onload = r; frame.src = '../index.html?fresh=' + Date.now(); });   // never a cached copy
+    W = frame.contentWindow;
+    W.addEventListener('error', (e) => appErrors.push(e.message));
+    W.addEventListener('unhandledrejection', (e) => appErrors.push(String(e.reason)));
+    test('app raised no uncaught errors', () => eq(appErrors, [], 'errors'));   // runs last
+
+    let failed = 0;
+    for (const t of TESTS) {
+        const li = document.createElement('li');
+        try { await t.fn(); li.className = 'pass'; li.textContent = t.name; }
+        catch (err) { failed++; li.className = 'fail'; li.innerHTML = `${t.name}<pre>${String(err.stack || err).replace(/</g, '&lt;')}</pre>`; }
+        out.appendChild(li);
+    }
+    const n = TESTS.length;
+    sum.textContent = failed ? `${failed} of ${n} failed` : `All ${n} passed`;
+    sum.className = failed ? 'fail' : 'pass';
+    document.title = failed ? `FAIL ${failed}/${n}` : `PASS ${n}/${n}`;
+    window.RESULT = { total: n, failed };
+}
+</script>
+<script>
+    /* load the tests fresh too, then run */
+    const tests = document.createElement('script');
+    tests.src = 'app.test.js?fresh=' + Date.now();
+    tests.onload = run;
+    document.body.appendChild(tests);
+</script>
+</body>
+</html>
