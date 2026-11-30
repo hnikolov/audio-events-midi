@@ -17,15 +17,13 @@ Goal:
    - Controls whether normalized gain is used by default.
 3. Per-song manual override:
    - User moves volume slider -> current song switches to manual override when global auto is ON.
-4. Per-song mode toggle in EQ + Volume sheet:
-   - Tap the volume value to toggle AUTO/MANUAL for the current song (only when global auto is ON).
-   - Visual mode indicator:
-     - AUTO: `A 1.23` + accent color
-     - MANUAL: `1.23` + default text color
+4. Per-song mode toggle in the EQ and Volume sheet (v2):
+   - The Auto / Manual button switches the current song (only when global auto is ON).
+   - Visual mode indicator: the volume value and the bottom-row Sound button are accent-coloured in AUTO, default colour in MANUAL.
+   - Tapping the volume value resets it to 1.00 (MANUAL).
 5. Settings controls:
-   - Global checkbox: Auto normalized volume.
-   - Recalculate button.
-   - All songs checkbox for force recalculation.
+   - Switch: Auto normalized volume (all songs; resets each song's own choice).
+   - Recalculate levels: Missing (songs without current levels) or All.
 6. AEM metadata integration:
    - Export includes `normalization` object.
    - Import restores normalization if present.
@@ -89,7 +87,7 @@ Slider move:
 2. If global auto is ON, set per-song manual override.
 3. Re-apply effective gain and refresh UI.
 
-Value-label tap in EQ + Vol sheet:
+Auto / Manual button in the EQ and Volume sheet (v1.5: tap on the volume value):
 1. If global auto is OFF: no-op.
 2. If global auto is ON:
    - AUTO -> MANUAL (set per-song override)
@@ -97,13 +95,13 @@ Value-label tap in EQ + Vol sheet:
 3. Re-apply effective gain and refresh UI.
 
 ## Settings workflow
-In info/settings sheet:
-1. Auto normalized volume (global checkbox)
+In the Settings sheet:
+1. Auto normalized volume (global switch)
    - ON: normalized gain is default unless song has manual override.
    - OFF: manual gain for all songs.
-2. Recalculate
-   - Default: analyze songs missing usable/current-method normalization.
-   - With `All songs` checked: force recalc every song.
+2. Recalculate levels
+   - Missing: analyze songs missing usable/current-method normalization.
+   - All: force recalc every song.
 
 Progress and summary:
 - Uses existing busy dialog and export notice system.
@@ -127,8 +125,8 @@ AEM import:
 This ensures the library can be migrated when analysis algorithm changes.
 
 ## UX details implemented
-1. `A` prefix shown only in AUTO mode.
-2. Color is secondary cue (AUTO accent, MANUAL default).
+1. The Auto / Manual button shows the mode as text and icon.
+2. Color is a secondary cue (AUTO accent, MANUAL default).
 3. Value labels use minimum width to reduce layout jitter.
 4. EQ + Volume sheet labels/preset text are non-selectable to reduce Android text-selection popups.
 
@@ -141,7 +139,7 @@ This ensures the library can be migrated when analysis algorithm changes.
 2. Confirm normalization entries are created.
 3. Confirm global auto ON applies normalized defaults.
 4. Move slider and confirm per-song manual override activates.
-5. Tap EQ volume value and confirm mode toggles AUTO/MANUAL.
+5. Tap the Auto / Manual button and confirm the mode toggles.
 6. Toggle global auto OFF/ON and confirm overrides clear but manual values remain.
 7. Export/import AEM and confirm normalization restores.
-8. Use Recalculate (missing only and all songs) and verify progress/summary.
+8. Use Recalculate levels (Missing and All) and verify progress/summary.

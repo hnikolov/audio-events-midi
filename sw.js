@@ -1,4 +1,4 @@
-const CACHE_NAME = 'audio-midi-v1.5.4';
+const CACHE_NAME = 'audio-midi-v2.0.0';
 const ASSETS = [
   './',
   './index.html',
